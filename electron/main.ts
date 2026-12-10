@@ -151,6 +151,7 @@ if (process.platform !== 'darwin') {
     Menu.setApplicationMenu(null);
 } else {
     // Macos27 requires native edit roles for copy/paste to work.
+    app.setName('M3U8 Downloader');
     const template: MenuItemConstructorOptions[] = [
         {
             label: app.name,
