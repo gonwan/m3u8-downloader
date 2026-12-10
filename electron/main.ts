@@ -1,4 +1,4 @@
-import { app, dialog, globalShortcut, ipcMain, BrowserWindow, Menu } from 'electron'
+import { app, dialog, globalShortcut, ipcMain, BrowserWindow, Menu, MenuItemConstructorOptions } from 'electron'
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -147,7 +147,31 @@ const createWindow = () => {
     }
 }
 
-Menu.setApplicationMenu(null);
+if (process.platform !== 'darwin') {
+    Menu.setApplicationMenu(null);
+} else {
+    // Macos27 requires native edit roles for copy/paste to work.
+    const template: MenuItemConstructorOptions[] = [
+        {
+            label: app.name,
+            submenu: [{ role: 'about' }, { type: 'separator' }, { role: 'quit' }]
+        },
+        {
+            label: 'Edit',
+            submenu: [
+                { role: 'undo' },
+                { role: 'redo' },
+                { type: 'separator' },
+                { role: 'cut' },
+                { role: 'copy' },
+                { role: 'paste' },
+                { role: 'selectAll' }
+            ]
+        }
+    ];
+    Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
 app.whenReady().then(() => {
     /*
      * ipc errors are reported using console.error(), not throwing: `Error occurred in handler for '${channel}':`
