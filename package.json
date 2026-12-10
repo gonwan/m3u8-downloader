@@ -4,7 +4,7 @@
   "author": "gonwan <gonwan@gmail.com>",
   "license": "Apache-2.0",
   "homepage": "https://github.com/gonwan/m3u8-downloader",
-  "version": "0.8.2",
+  "version": "0.10.0",
   "type": "module",
   "private": true,
   "main": "dist-electron/main.js",
@@ -49,5 +49,12 @@
     "vite": "^6.3.4",
     "vite-plugin-electron": "^0.28.8",
     "vue-tsc": "^2.2.10"
+  },
+  "allowScripts": {
+    "@ffmpeg-installer/darwin-arm64@4.1.5": true,
+    "vue-demi@0.14.10": true,
+    "electron@28.3.3": true,
+    "esbuild@0.25.2": true,
+    "fsevents@2.3.3": true
   }
 }

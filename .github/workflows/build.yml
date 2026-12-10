@@ -3,13 +3,13 @@ name: Build
 on: workflow_dispatch
 
 jobs:
-  build-win-x64:
-    runs-on: windows-2019
+  build-win:
+    runs-on: windows-2022
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-node@v3
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: 18
+          node-version: 22
           cache: 'npm'
       - run: npm install
       - name: Get Version
@@ -22,21 +22,21 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Upload Artifact - Windows
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         env:
           APP_VERSION: ${{ steps.get-version.outputs.VERSION }}
         with:
-          name: m3u8downloader-v${{ env.APP_VERSION }}-win32-x64.zip
+          name: m3u8downloader-v${{ env.APP_VERSION }}-win32
           path: release/m3u8downloader-v${{ env.APP_VERSION }}-win32-x64.zip
 
-  build-mac-x64:
+  build-mac:
     # macos-12 is the last to be compatible with macbook pro 2015
-    runs-on: macos-13
+    runs-on: macos-15
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-node@v3
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: 18
+          node-version: 22
           cache: 'npm'
       - run: npm install
       - name: Get Version
@@ -49,20 +49,22 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Upload Artifact - MacOS
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         env:
           APP_VERSION: ${{ steps.get-version.outputs.VERSION }}
         with:
-          name: m3u8downloader-v${{ env.APP_VERSION }}-darwin-x64.dmg
-          path: release/m3u8downloader-v${{ env.APP_VERSION }}-darwin-x64.dmg
+          name: m3u8downloader-v${{ env.APP_VERSION }}-darwin
+          path: |
+            release/m3u8downloader-v${{ env.APP_VERSION }}-darwin-x64.dmg
+            release/m3u8downloader-v${{ env.APP_VERSION }}-darwin-arm64.dmg
 
-  build-linux-x64:
-    runs-on: ubuntu-20.04
+  build-linux:
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-node@v3
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: 18
+          node-version: 22
           cache: 'npm'
       - run: npm install
       - name: Get Version
@@ -75,9 +77,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Upload Artifact - Linux
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         env:
           APP_VERSION: ${{ steps.get-version.outputs.VERSION }}
         with:
-          name: m3u8downloader-v${{ env.APP_VERSION }}-linux-x64.tar.gz
+          name: m3u8downloader-v${{ env.APP_VERSION }}-linux
           path: release/m3u8downloader-v${{ env.APP_VERSION }}-linux-x64.tar.gz
