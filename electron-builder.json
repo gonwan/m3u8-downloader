@@ -2,7 +2,6 @@
   "$schema": "https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json",
   "appId": "com.gonwan.m3u8downloader",
   "productName": "M3U8 Downloader",
-  "executableName": "m3u8downloader",
   "directories": {
     "output": "release"
   },
@@ -24,6 +23,7 @@
         ]
       }
     ],
+    "executableName": "m3u8downloader",
     "icon": "icons/icon256x256.ico",
     "artifactName": "${name}-v${version}-${platform}-${arch}.${ext}"
   },
@@ -49,6 +49,7 @@
         ]
       }
     ],
+    "executableName": "m3u8downloader",
     "icon": "icons/icon256x256.png",
     "artifactName": "${name}-v${version}-${platform}-${arch}.${ext}"
   }
