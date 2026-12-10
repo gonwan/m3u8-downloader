@@ -1,7 +1,6 @@
 import { Buffer } from 'node:buffer';
 import fs from 'node:fs';
 import path from "node:path";
-import url from 'node:url';
 import log from 'electron-log/main';
 import { Parser } from 'm3u8-parser';
 import { SegInfo, StreamInfo, VideoInfo, DownloadProgress, DownloadOptions } from './global';
@@ -71,10 +70,10 @@ const m3u8CheckPlaylist = async (inputUrl: string, outputFile: string, downloadO
         let videoInfo: VideoInfo = {video: [], audio: []};
         for (let pl of parser.manifest.playlists) {
             let videoStream: StreamInfo = {
-                resWidth: (pl.attributes?.RESOLUTION as any)?.width ?? 0,
-                resHeight: (pl.attributes?.RESOLUTION as any)?.height ?? 0,
+                resWidth: pl.attributes?.RESOLUTION?.width as number ?? 0,
+                resHeight: pl.attributes?.RESOLUTION?.height as number ?? 0,
                 bandwidth: pl.attributes?.BANDWIDTH as number ?? 0,
-                url: (pl as any).uri ? url.resolve(inputUrl, (pl as any).uri) : '',
+                url: pl?.uri ? new URL(pl.uri, inputUrl).href : '',
                 codecs: pl.attributes?.CODECS as string ?? '',
                 audioGroup: pl.attributes?.AUDIO as string ?? '',
                 subtitlesGroup: pl.attributes?.SUBTITLES as string ?? ''
@@ -87,7 +86,7 @@ const m3u8CheckPlaylist = async (inputUrl: string, outputFile: string, downloadO
                     let audioStream: StreamInfo = {
                         audioGroup: group,
                         name: lang,
-                        url: langInfo.uri ? url.resolve(inputUrl, langInfo.uri) : '',
+                        url: langInfo.uri ? new URL(langInfo.uri, inputUrl).href : '',
                         language: langInfo.language ?? ''
                     };
                     videoInfo.audio.push(audioStream);
@@ -162,7 +161,7 @@ const m3u8ParseSegments = async(inputUrl: string, ofile: string, downloadManager
                 part++;
                 partMap.set(part, []);
             }
-            let dlUrl = url.resolve(inputUrl, seg.uri);
+            let dlUrl = new URL(seg.uri, inputUrl).href;
             //log.verbose(`Got seg${i}: ${dlUrl}`);
             let ptPath = path.join(ofile, isVideo ? 'video' : 'audio', `part${part}`);
             if (!fs.existsSync(ptPath)) {
@@ -172,7 +171,7 @@ const m3u8ParseSegments = async(inputUrl: string, ofile: string, downloadManager
             if (seg.map && seg.map.uri) { /* EXT-MAP-KEY */
                 hasXMap = true;
                 if (!gotXMap) {
-                    let xMapUrl = url.resolve(inputUrl, seg.map.uri);
+                    let xMapUrl = new URL(seg.map.uri, inputUrl).href;
                     log.info(`Getting map file from: ${xMapUrl}`);
                     let xMapBuff = await downloadManager.downloadFile(xMapUrl, seg.map.byterange?.length, seg.map.byterange?.offset);
                     await fs.promises.writeFile(path.join(ofile, isVideo ? 'video' : 'audio', 'init.mp4'), xMapBuff);
@@ -180,7 +179,7 @@ const m3u8ParseSegments = async(inputUrl: string, ofile: string, downloadManager
                 }
             }
             if (seg.key) { /* EXT-X-KEY */
-                let keyUrl = url.resolve(inputUrl, seg.key.uri);
+                let keyUrl = new URL(seg.key.uri, inputUrl).href;
                 let key = keyMap.get(keyUrl);
                 if (!key) {
                     log.info(`Getting key from: ${keyUrl}`);
