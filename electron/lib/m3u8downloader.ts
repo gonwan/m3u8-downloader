@@ -56,7 +56,7 @@ const m3u8CheckPlaylist = async (inputUrl: string, outputFile: string, downloadO
     let downloadManager = new DownloadManager(downloadOptions);
     let m3u8Buff = await downloadManager.downloadFile(inputUrl);
     let parser = new Parser();
-    parser.push(m3u8Buff.toString());
+    parser.push(Buffer.from(m3u8Buff).toString());
     parser.end();
     if (!parser.manifest.playlists && parser.manifest.segments.length == 0) {
         throw new Error('Failed to find playlists or segments in the m3u8 file.');
@@ -136,7 +136,7 @@ const m3u8CheckPlaylist = async (inputUrl: string, outputFile: string, downloadO
 }
 
 const m3u8ParseSegments = async(inputUrl: string, ofile: string, downloadManager: DownloadManager, isVideo: boolean) => {
-    let m3u8Buff: Buffer;
+    let m3u8Buff: Uint8Array;
     if (isVideo && fs.existsSync(path.join(ofile, 'video.m3u8'))) {
         m3u8Buff = await fs.promises.readFile(path.join(ofile, 'video.m3u8'));
     } else {
@@ -144,7 +144,7 @@ const m3u8ParseSegments = async(inputUrl: string, ofile: string, downloadManager
         await fs.promises.writeFile(path.join(ofile, `${isVideo ? 'video' : 'audio'}.m3u8`), m3u8Buff);
     }
     let parser = new Parser();
-    parser.push(m3u8Buff.toString());
+    parser.push(Buffer.from(m3u8Buff).toString());
     parser.end();
     //log.verbose(isVideo ? 'Got video:' : 'Got audio:');
     //log.verbose(parser.manifest);
@@ -154,7 +154,7 @@ const m3u8ParseSegments = async(inputUrl: string, ofile: string, downloadManager
     } else {
         let part = -1;
         let partMap = new Map<number, SegInfo[]>();
-        let keyMap = new Map<string, Buffer>();
+        let keyMap = new Map<string, Uint8Array>();
         let gotXMap = false;
         for (let i = 0; i < parser.manifest.segments.length; i++) {
             let seg = parser.manifest.segments[i];

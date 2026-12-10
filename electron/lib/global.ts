@@ -5,7 +5,7 @@ type SegInfo = {
     length?: number;
     offset?: number;
     hasXMap: boolean;
-    key?: Buffer;
+    key?: Uint8Array;
     keyIV?: string | Uint32Array;
     keyMethod?: string
 };

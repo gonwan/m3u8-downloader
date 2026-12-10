@@ -33,7 +33,7 @@ class DownloadManager {
      * Some sites append a png header to the ts files, skip it.
      * See: https://en.wikipedia.org/wiki/MPEG_transport_stream#Packet
      */
-    skipToTsHeader(buff: Buffer, idx: number) {
+    skipToTsHeader(buff: Uint8Array<ArrayBuffer>, idx: number): Uint8Array<ArrayBuffer> {
         let len = (buff.length < 16384) ? buff.length : 16384;
         let i = 0;
         for ( ; i < len-188*2; i++) {
@@ -41,9 +41,9 @@ class DownloadManager {
                 break;
             }
         }
-        if (i == len) {
+        if (i >= len) {
             log.error(`Seg${idx}: Failed to find a valid Ts header`);
-            return Buffer.alloc(0);
+            return new Uint8Array();
         }
         if (i > 0) {
             log.info(`Seg${idx}: Skipped ${i} bytes to find a Ts header`);
