@@ -237,6 +237,15 @@ const m3u8Download = async (inputUrl: string, outputFile: string, downloadOption
     if (!fs.existsSync(ofile)) {
         await fs.promises.mkdir(ofile, { recursive: true });
     }
+    downloadProcess = {
+        isStop: false,
+        abortController: new AbortController(),
+        totalSegs: -1, /* not filled */
+        transferredSegs: 0,
+        totalBytes: 0,
+        transferredBytes: 0,
+        speed: 0
+    };
     /* parse */
     let downloadManager = new DownloadManager(downloadOptions);
     let segs: SegInfo[] = [];
@@ -253,15 +262,6 @@ const m3u8Download = async (inputUrl: string, outputFile: string, downloadOption
     }
     log.info(`Found ${c} ${streamType} segments in ${partMap.size} parts`);
     /* download segments */
-    downloadProcess = {
-        isStop: false,
-        abortController: new AbortController(),
-        totalSegs: -1, /* not filled */
-        transferredSegs: 0,
-        totalBytes: 0,
-        transferredBytes: 0,
-        speed: 0
-    };
     await downloadManager.downloadSegments(segs, downloadProcess);
     /* merge segments to parts */
     let partFiles: string[] = [];
