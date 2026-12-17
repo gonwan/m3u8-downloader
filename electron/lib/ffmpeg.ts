@@ -30,7 +30,7 @@ const ffmpegInit = (ffPath: string | null) => {
  * @param files2 another set of input files to concat
  * @param outputFile output file without extension
  * @param workingDir working directory
- * @param codec video/audio codec
+ * @param codec video/audio codec or format
  */
 const ffmpegConcat = async (files: string[], files2: string[], outputFile: string, workingDir: string, codec: string) => {
     return new Promise<string[][]>((resolve, reject) => {
@@ -48,24 +48,13 @@ const ffmpegConcat = async (files: string[], files2: string[], outputFile: strin
         }
         switch (codec) {
             case 'h264':
-                ff = ff.addOptions([
-                        '-map 0:v?',
-                        hasAudio ? '-map 1:a?' : '-map 0:a?',
-                        '-map 0:s?',
-                        '-c copy',
-                        //'-bsf:a aac_adtstoasc',
-                        '-bsf:v h264_mp4toannexb'
-                    ])
-                    .output(`${outputFile}.mp4`)
-                break;
             case 'h265':
+            case 'av1':
                 ff = ff.addOptions([
                         '-map 0:v?',
                         hasAudio ? '-map 1:a?' : '-map 0:a?',
                         '-map 0:s?',
-                        '-c copy',
-                        //'-bsf:a aac_adtstoasc',
-                        '-bsf:v hevc_mp4toannexb'
+                        '-c copy'
                     ])
                     .output(`${outputFile}.mp4`)
                 break;
@@ -78,13 +67,23 @@ const ffmpegConcat = async (files: string[], files2: string[], outputFile: strin
                     ])
                     .output(`${outputFile}.ts`);
                 break;
-            case 'aac':
+            case 'fmp4': /* actually produces a standard mp4, not fmp4. */
+                ff = ff.addOptions([
+                        '-map 0',
+                        '-c copy',
+                        '-copy_unknown',
+                        '-f mp4'
+                    ])
+                    .output(`${outputFile}.mp4`);
+                break;
+            case 'm4a':
                 ff = ff.addOptions([
                         '-map 0:a',
                         '-c copy',
-                        '-copy_unknown'
+                        '-copy_unknown',
+                        '-f mp4'
                     ])
-                    .output(`${outputFile}.aac`);
+                    .output(`${outputFile}.m4a`);
                 break;
             default:
                 break;

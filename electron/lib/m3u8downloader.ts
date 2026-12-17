@@ -268,6 +268,9 @@ const m3u8Download = async (inputUrl: string, outputFile: string, downloadOption
     let partFilesMap = new Map<string, number[]>();
     if (!downloadProcess.isStop) {
         let hasXMap = fs.existsSync(path.join(ofile, streamType, 'init.mp4'));
+        /* fmp4 supports av1 codec, mpegts does not. and mpegts cannot use an init.mp4 file. */
+        let format = isVideo ? (hasXMap ? 'fmp4' : 'mpegts') : 'm4a';
+        let fileExt = isVideo ? (hasXMap ? 'mp4' : 'ts') : 'm4a';
         for (let [k, v] of partMap) {
             if (v && v.length > 0) {
                 let ptPath = v[0].ptPath;
@@ -276,17 +279,17 @@ const m3u8Download = async (inputUrl: string, outputFile: string, downloadOption
                 //await binaryConcat(tsFiles, ptPath, ptPath);
                 let videoDetails: string[] = [];
                 if (tsFiles.length <= 1000) {
-                    let [vd, _] = await ffmpegConcat(tsFiles, [], ptPath, ptPath, 'mpegts');
+                    let [vd, _] = await ffmpegConcat(tsFiles, [], ptPath, ptPath, format);
                     videoDetails = vd;
                 } else {
                     /* prevent 'too many open files', windows=2048, linux=1024 by default. */
                     let tsGroups: string[] = [];
                     for (let i = 0; i*1000 < tsFiles.length; i++) {
                         tsGroups.push(`group${i}`);
-                        await ffmpegConcat(tsFiles.slice(i*1000, (i+1)*1000), [], tsGroups[tsGroups.length-1], ptPath, 'mpegts');
+                        await ffmpegConcat(tsFiles.slice(i*1000, (i+1)*1000), [], tsGroups[tsGroups.length-1], ptPath, format);
                     }
                     let groupFiles = tsGroups.map((g) => `${g}.ts`);
-                    let [vd, _] = await ffmpegConcat(groupFiles, [], ptPath, ptPath, 'mpegts');
+                    let [vd, _] = await ffmpegConcat(groupFiles, [], ptPath, ptPath, format);
                     videoDetails = vd;
                 }
                 let videoRes = 'DUMMY_VIDEO_RES';
@@ -334,7 +337,7 @@ const m3u8Download = async (inputUrl: string, outputFile: string, downloadOption
                 log.info(`Removing ads parts: ${adsFileParts}`);
             }
             for (let i of maxPartFiles) {
-                partFiles.push(path.join(streamType, `part${i}.ts`));
+                partFiles.push(path.join(streamType, `part${i}.${fileExt}`));
             }
         }
     }
@@ -357,10 +360,14 @@ const m3u8ConcatStreams = async (videoPartFiles: string[], audioPartFiles: strin
     let dot = outputFile.lastIndexOf('.');
     let ofile = (dot == -1) ? outputFile : outputFile.slice(0, dot);
     let codec = 'h264';
+    /* only check video codec here */
     if (videoCodecs) {
-        if (videoCodecs.indexOf('hvc1') != -1) {
+        if (videoCodecs.indexOf('av01') != -1) {
+            codec = 'av1';
+        } else if (videoCodecs.indexOf('hvc1') != -1 || videoCodecs.indexOf('hev1') != -1) {
             codec = 'h265';
         } else {
+            /* avc1/avc3 */
             codec = 'h264';
         }
     }
