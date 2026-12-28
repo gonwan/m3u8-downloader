@@ -23,6 +23,45 @@ const ffmpegInit = (ffPath: string | null) => {
 }
 
 /**
+ * Probe a media file.
+ * @param file file to probe
+ */
+const ffmpegProbe = async (file: string) => {
+    return new Promise<string[][]>((resolve, reject) => {
+        let ff = ffmpeg({
+            logger: console
+        });
+        let videoDetails: string[] = [];
+        let audioDetails: string[] = [];
+        ff
+            .input(file)
+            /* null output */
+            .outputOptions('-c', 'copy')
+            .outputOptions('-f', 'null')
+            .output('-')
+            .on('start', (cmdline) => {
+                log.verbose(`Running ffmpeg probe: ${cmdline}`);
+            })
+            .on('end', () => {
+                log.info('Probe finished!');
+                resolve([ videoDetails, audioDetails ]);
+            })
+            .on('error', (err) => {
+                log.error('Probe failed!');
+                reject(err);
+            })
+            .on('codecData', (data) => {
+                videoDetails = data.video_details ?? [];
+                audioDetails = data.audio_details ?? [];
+            })
+            .on('stderr', (stderrLine) => {
+                //log.error(`Ffmpeg stderr: ${stderrLine}`);
+            })
+            .run();
+    });
+}
+
+/**
  * Concat segments of media files.
  * @see https://trac.ffmpeg.org/wiki/Concatenate
  * @see https://www.ffmpeg.org/ffmpeg.html#Stream-selection
@@ -113,40 +152,4 @@ const ffmpegConcat = async (files: string[], files2: string[], outputFile: strin
     });
 }
 
-/**
- * Convert a file to mpegts format inline.
- * @param file file to convert
- */
-const ffmpegConvertToMpegTs = async (file: string) => {
-    return new Promise<void>((resolve, reject) => {
-        let ff = ffmpeg({
-            logger: console
-        });
-        ff
-            .input(file + '.ts')
-            .addOptions([
-                '-map 0',
-                '-c copy',
-                '-copy_unknown',
-                '-f mpegts',
-            ])
-            .output(file + '.mpeg.ts')
-            .on('start', (cmdline) => {
-                log.verbose(`Running conversion: ${cmdline}`);
-            })
-            .on('end', () => {
-                log.info('Conversion finished!');
-                resolve();
-            })
-            .on('error', (err) => {
-                log.error('Conversion to mpegts failed!');
-                reject(err);
-            })
-            .on('stderr', (stderrLine) => {
-                //log.error(`Ffmpeg stderr: ${stderrLine}`);
-            })
-            .run();
-    });
-}
-
-export { ffmpegInit, ffmpegConcat, ffmpegConvertToMpegTs };
+export { ffmpegInit, ffmpegProbe, ffmpegConcat };

@@ -5,7 +5,7 @@ import log from 'electron-log/main';
 import { Parser } from 'm3u8-parser';
 import { SegInfo, StreamInfo, VideoInfo, DownloadProgress, DownloadOptions } from './global';
 import { DownloadManager } from './download';
-import { ffmpegConcat, ffmpegConvertToMpegTs } from "./ffmpeg";
+import { ffmpegProbe, ffmpegConcat } from "./ffmpeg";
 
 const DEFAULT_IV = new Uint32Array([0, 0, 0, 0]);
 
@@ -15,15 +15,16 @@ let downloadProcess: DownloadProgress;
  * Concat segments of media files, without ffmpeg
  * @param files files to concat
  * @param outputFile output file without extension
+ * @param outputFileExt output file extension
  * @param workingDir working directory
  */
-const binaryConcat = async (files: string[], outputFile: string, workingDir: string) => {
+const binaryConcat = async (files: string[], outputFile: string, outputFileExt: string, workingDir: string) => {
     let cwd = process.cwd();
     process.chdir(workingDir);
-    log.info(`Running binary concat: files=${files} outputFile=${outputFile}.ts`);
+    log.info(`Running binary concat: files=${files} outputFile=${outputFile}.${outputFileExt}`);
     let ofile;
     try {
-        ofile = await fs.promises.open(`${outputFile}.ts`, 'w+');
+        ofile = await fs.promises.open(`${outputFile}.${outputFileExt}`, 'w+');
         for (let f of files) {
             await ofile.appendFile(await fs.promises.readFile(f));
         }
@@ -269,29 +270,15 @@ const m3u8Download = async (inputUrl: string, outputFile: string, downloadOption
     if (!downloadProcess.isStop) {
         let hasXMap = fs.existsSync(path.join(ofile, streamType, 'init.mp4'));
         /* fmp4 supports av1 codec, mpegts does not. and mpegts cannot use an init.mp4 file. */
-        let format = isVideo ? (hasXMap ? 'fmp4' : 'mpegts') : 'm4a';
         let fileExt = isVideo ? (hasXMap ? 'mp4' : 'ts') : 'm4a';
         for (let [k, v] of partMap) {
             if (v && v.length > 0) {
                 let ptPath = v[0].ptPath;
                 let tsFiles = hasXMap ? [path.join('..', 'init.mp4')] : [];
                 v.forEach((seg) => tsFiles.push(`${seg.idx}.ts`));
-                //await binaryConcat(tsFiles, ptPath, ptPath);
-                let videoDetails: string[] = [];
-                if (tsFiles.length <= 1000) {
-                    let [vd, _] = await ffmpegConcat(tsFiles, [], ptPath, ptPath, format);
-                    videoDetails = vd;
-                } else {
-                    /* prevent 'too many open files', windows=2048, linux=1024 by default. */
-                    let tsGroups: string[] = [];
-                    for (let i = 0; i*1000 < tsFiles.length; i++) {
-                        tsGroups.push(`group${i}`);
-                        await ffmpegConcat(tsFiles.slice(i*1000, (i+1)*1000), [], tsGroups[tsGroups.length-1], ptPath, format);
-                    }
-                    let groupFiles = tsGroups.map((g) => `${g}.ts`);
-                    let [vd, _] = await ffmpegConcat(groupFiles, [], ptPath, ptPath, format);
-                    videoDetails = vd;
-                }
+                /* note: 'too many open files', windows=2048, linux=1024 by default. */
+                await binaryConcat(tsFiles, ptPath, fileExt, ptPath);
+                let [videoDetails, _] = await ffmpegProbe(`${ptPath}.${fileExt}`);
                 let videoRes = 'DUMMY_VIDEO_RES';
                 if (removeAds && isVideo && videoDetails) {
                     /*
