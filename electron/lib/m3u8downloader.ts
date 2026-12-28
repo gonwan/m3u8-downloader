@@ -278,7 +278,7 @@ const m3u8Download = async (inputUrl: string, outputFile: string, downloadOption
                 v.forEach((seg) => tsFiles.push(`${seg.idx}.ts`));
                 /* note: 'too many open files', windows=2048, linux=1024 by default. */
                 await binaryConcat(tsFiles, ptPath, fileExt, ptPath);
-                let [videoDetails, _] = await ffmpegProbe(`${ptPath}.${fileExt}`);
+                let [videoDetails, _] = await ffmpegProbe(tsFiles[0], ptPath);
                 let videoRes = 'DUMMY_VIDEO_RES';
                 if (removeAds && isVideo && videoDetails) {
                     /*

@@ -8,11 +8,12 @@
   "asar": true,
   "asarUnpack": [
     "node_modules/fluent-ffmpeg",
-    "node_modules/ffmpeg-static"
+    "node_modules/ffmpeg-for-homebridge"
   ],
   "files": [
     "dist",
-    "dist-electron"
+    "dist-electron",
+    "!**/node_modules/ffmpeg-for-homebridge/.build"
   ],
   "win": {
     "target": [

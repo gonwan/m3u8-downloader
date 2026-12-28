@@ -11,8 +11,9 @@ const ffmpegInit = (ffPath: string | null) => {
             ffmpegPath = ffPath;
         } else {
             /* require works, import does not. */
-            ffmpegPath = require('@ffmpeg-installer/ffmpeg').path.replace('app.asar', 'app.asar.unpacked');
-            //const ffmpegPath = require('ffmpeg-static').replace('app.asar', 'app.asar.unpacked');
+            ffmpegPath = require('ffmpeg-for-homebridge').replace('app.asar', 'app.asar.unpacked');
+            //ffmpegPath = require('@ffmpeg-installer/ffmpeg').path.replace('app.asar', 'app.asar.unpacked');
+            //ffmpegPath = require('ffmpeg-static').replace('app.asar', 'app.asar.unpacked');
         }
         ffmpeg.setFfmpegPath(ffmpegPath);
         log.info(`Using ffmpeg: ${ffmpegPath}`);
@@ -25,11 +26,13 @@ const ffmpegInit = (ffPath: string | null) => {
 /**
  * Probe a media file.
  * @param file file to probe
+ * @param workingDir working directory
  */
-const ffmpegProbe = async (file: string) => {
+const ffmpegProbe = async (file: string,  workingDir: string) => {
     return new Promise<string[][]>((resolve, reject) => {
         let ff = ffmpeg({
-            logger: console
+            logger: console,
+            cwd: workingDir
         });
         let videoDetails: string[] = [];
         let audioDetails: string[] = [];
